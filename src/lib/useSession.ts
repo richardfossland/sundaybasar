@@ -24,6 +24,13 @@ const COALESCE_MS = 400
 /** Event types after which the lots table has changed. `lots_allocated` is
  * ONE row per allocation (vs. N `lots` rows), which is the whole point. */
 const LOT_EVENTS = new Set(['lots_allocated', 'allocation_revoked', 'round_started', 'draw_revealed'])
+/** Another player's purchase only moves this phone's reel decoys (pool count and
+ * highest number), never its own lots. During the sale that is one event per
+ * purchase to EVERY phone, four queries each — so those are collected into one
+ * fetch per 5–8 s. Own purchases and draws still refetch at once. */
+const OTHERS_LOTS_MS = 5000
+const OTHERS_LOTS_SPREAD_MS = 3000
+const POOL_ONLY_EVENTS = new Set(['lots_allocated', 'allocation_revoked'])
 const DRAW_EVENTS = new Set(['draw_revealed', 'draw_voided', 'session_ended'])
 
 /**
@@ -156,6 +163,8 @@ export function useSession(sessionId: string, scope: SessionScope = {}) {
     const lotsC = createCoalescer(() => void fetchLots(), COALESCE_MS)
     const drawsC = createCoalescer(() => void fetchDraws(), COALESCE_MS)
 
+    let othersTimer: ReturnType<typeof setTimeout> | null = null
+
     let ch = supabase
       .channel(`basar-${sessionId}`)
       .on(
@@ -183,7 +192,19 @@ export function useSession(sessionId: string, scope: SessionScope = {}) {
         (p) => {
           const ev = p.new as GameEvent
           setLastEvent(ev)
-          if (LOT_EVENTS.has(ev.type)) lotsC.trigger()
+          if (LOT_EVENTS.has(ev.type)) {
+            const sc = lotsScopeRef.current
+            const someoneElse =
+              typeof sc === 'object' &&
+              POOL_ONLY_EVENTS.has(ev.type) &&
+              (ev.payload as { player_id?: string } | null)?.player_id !== sc.playerId
+            if (!someoneElse) lotsC.trigger()
+            else
+              othersTimer ??= setTimeout(() => {
+                othersTimer = null
+                void fetchLots()
+              }, OTHERS_LOTS_MS + Math.random() * OTHERS_LOTS_SPREAD_MS)
+          }
           if (DRAW_EVENTS.has(ev.type)) drawsC.trigger()
         }
       )
@@ -205,6 +226,7 @@ export function useSession(sessionId: string, scope: SessionScope = {}) {
       prizesC.cancel()
       lotsC.cancel()
       drawsC.cancel()
+      if (othersTimer !== null) clearTimeout(othersTimer)
       supabase.removeChannel(ch)
       document.removeEventListener('visibilitychange', onVisible)
     }
