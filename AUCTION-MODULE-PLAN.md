@@ -6,7 +6,7 @@
 > referanse.
 
 Auksjon legges inn som en **modul i basar-appen** (ikke en egen app). Den gjenbruker
-basars sesjon/kode, deltaker-innlogging, SSO, Supabase Realtime og projektor-show, og
+basars sesjon/kode, deltaker-identitet, Supabase Realtime og projektor-show, og
 legger til nye tabeller + `SECURITY DEFINER`-RPC-er i `basar`-skjemaet.
 
 > ⚠️ **Next.js 16 (ikke-standard)** — se `AGENTS.md`. Les `node_modules/next/dist/docs/`
@@ -18,7 +18,7 @@ legger til nye tabeller + `SECURITY DEFINER`-RPC-er i `basar`-skjemaet.
 
 | Tema | Valg |
 |------|------|
-| Arkitektur | Modul **inne i basar** — gjenbruker sesjon, `join_session`, SSO, realtime, projektor, `VippsCard` |
+| Arkitektur | Modul **inne i basar** — gjenbruker sesjon, `join_session`, realtime, projektor, `VippsCard` |
 | Format | **Per objekt** (ikke per sesjon): `live` / `stille` / `hollandsk` — kan blandes i samme auksjon |
 | Innhold | 4 kategorier: `tjeneste` · `gjenstand` · `opplevelse` · `mystery` |
 | Betaling | **Forhåndsfylt Vipps-lenke + manuell bekreftelse** (beholder basars «rører aldri penger»-modell — ingen Vipps-API/webhooks/secrets) |

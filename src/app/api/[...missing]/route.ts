@@ -16,8 +16,7 @@ import { fail } from '@/lib/server/http'
 //    the contract intact.
 //
 // Static and dynamic segments always win over a catch-all, so every existing
-// `/api/*` route (e.g. `/api/host/basars`, `/api/host/basars/claim`) still
-// resolves; only genuinely unmatched paths land here. (`/api` itself has no
+// `/api/*` route (e.g. `/api/health`) still resolves; only genuinely unmatched paths land here. (`/api` itself has no
 // segment to catch and is not matched — no client ever calls it.)
 function notFound(): Response {
   return fail(404, 'not_found')

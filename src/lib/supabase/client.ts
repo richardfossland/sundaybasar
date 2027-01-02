@@ -9,10 +9,8 @@ import { createBrowserClient } from '@supabase/ssr'
  * anon — every write goes through a SECURITY DEFINER RPC gated on either the
  * per-session host secret or the per-player secret (see supabase/migrations).
  *
- * SESSION-LESS on purpose: this DATA/anon client must never persist a Supabase
- * auth session, so it can never write a competing `sb-*` cookie that fights the
- * Sunday Account (host SSO) client in `auth-browser.ts`. Anonymous join/play
- * needs no auth session at all — it only reads public tables + calls RPCs.
+ * SESSION-LESS on purpose: the app has no sign-in, so this client never persists
+ * a Supabase auth session — it only reads public tables + calls RPCs.
  */
 export function createClient() {
   return createBrowserClient(

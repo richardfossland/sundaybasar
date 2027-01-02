@@ -36,12 +36,6 @@ export default function NewAuksjon() {
       return setError(error?.message ?? data?.error ?? 'Kunne ikke lage auksjon.')
     }
     setHostSecret(data.session_id, data.host_secret)
-    // Stamp ownership for the Sunday Account dashboard (best-effort, like basar).
-    void fetch('/api/host/basars/claim', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ sessionId: data.session_id }),
-    }).catch(() => {})
     router.push(`/host/auksjon/${data.session_id}`)
   }
 

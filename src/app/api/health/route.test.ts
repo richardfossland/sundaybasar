@@ -33,8 +33,8 @@ const { makeDb, state } = vi.hoisted(() => {
   return { makeDb, state }
 })
 
-vi.mock('@/lib/supabase/service', () => ({
-  createServiceClient: () => makeDb(),
+vi.mock('@/lib/supabase/server', () => ({
+  createServerAnonClient: () => makeDb(),
 }))
 
 import { GET, HEAD } from '@/app/api/health/route'
