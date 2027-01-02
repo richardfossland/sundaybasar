@@ -1,6 +1,6 @@
 import 'server-only'
 
-/** Tiny JSON response helpers for the host API routes (uniform shapes). */
+/** Tiny JSON response helpers for the API routes (uniform shapes). */
 
 export function ok(body: Record<string, unknown> = {}): Response {
   return Response.json({ ok: true, ...body })

@@ -1,11 +1,11 @@
-import { createServiceClient } from '@/lib/supabase/service'
+import { createServerAnonClient } from '@/lib/supabase/server'
 import { clientIp, fail, ok, rateLimit } from '@/lib/server/http'
 
 // GET /api/health — liveness probe for the uptime monitor.
 //
 // `?db=1` additionally proves the Supabase round-trip works (the failure mode
-// that actually takes the app down: a rotated/missing service-role key, or
-// PostgREST being unreachable). The bare probe stays dependency-free so a DB
+// that actually takes the app down: a rotated/missing anon key, or PostgREST
+// being unreachable). The bare probe stays dependency-free so a DB
 // outage is distinguishable from the Worker being dead.
 //
 // Contract: this endpoint MUST NOT throw. Anything unexpected becomes a 503
@@ -34,7 +34,7 @@ export async function GET(req: Request): Promise<Response> {
   const started = Date.now()
   try {
     // Lightest possible read: one indexed column, one row, no filter.
-    const { error } = await createServiceClient()
+    const { error } = await createServerAnonClient()
       .from('sessions')
       .select('id')
       .limit(1)
