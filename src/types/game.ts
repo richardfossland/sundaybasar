@@ -19,6 +19,8 @@ export interface Session {
   draw_state: DrawState
   player_count: number
   created_at: string
+  /** Last edit, stamped by triggers; drives the 30-day cleanup (migration 0013). */
+  last_activity_at?: string | null
   /** 'basar' (default) or 'auksjon' — auction module (migration 0006). */
   kind?: 'basar' | 'auksjon'
   /** Auction fundraising goal for the thermometer (migration 0006). */

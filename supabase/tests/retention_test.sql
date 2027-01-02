@@ -45,6 +45,9 @@ begin
   return sid;
 end $$;
 
+-- Fixtures are backdated rows: keep the activity triggers from stamping them.
+set session_replication_role = replica;
+
 do $$
 declare sid uuid; src record;
   recent constant text := 'now() - interval ''1 day''';
@@ -83,6 +86,59 @@ begin
       execute format('update basar.%I set %I = %s where session_id = $1', src.tbl, src.col, recent) using sid;
     end if;
   end loop;
+
+  sid := pg_temp.seed('old last_activity_at', false, interval '90 days');
+  update basar.sessions set last_activity_at = now() - interval '40 days' where id = sid;
+end $$;
+
+set session_replication_role = origin;
+
+-- Edits that leave no timestamp of their own, with the triggers on.
+create or replace function pg_temp.seed_old(p_label text, p_keep bool)
+returns uuid language plpgsql as $$
+declare sid uuid;
+begin
+  set session_replication_role = replica;
+  sid := pg_temp.seed(p_label, p_keep, interval '40 days');
+  set session_replication_role = origin;
+  return sid;
+end $$;
+
+do $$
+declare sid uuid; stamp timestamptz;
+begin
+  sid := pg_temp.seed_old('root settings updated now', true);
+  update basar.sessions set vipps_number = '12345' where id = sid;
+
+  sid := pg_temp.seed_old('root phase updated now', true);
+  update basar.sessions set phase = 'ended' where id = sid;
+
+  sid := pg_temp.seed_old('prize edited now', true);
+  update basar.prizes set name = 'Bolle' where session_id = sid;
+
+  sid := pg_temp.seed_old('prize removed now', true);
+  delete from basar.draws where session_id = sid;
+  delete from basar.prizes where session_id = sid;
+  -- R4 expects one row per table in every kept session
+  set session_replication_role = replica;
+  insert into basar.prizes (session_id, name, position, created_at)
+    values (sid, 'Saft', 1, now() - interval '40 days');
+  insert into basar.draws (session_id, prize_id, round, lot_number, player_name, created_at)
+    select sid, id, 1, 1, 'Ola', now() - interval '40 days' from basar.prizes where session_id = sid;
+  set session_replication_role = origin;
+
+  sid := pg_temp.seed_old('auction item edited now', true);
+  update basar.auction_items set title = 'Lue' where session_id = sid;
+
+  -- a recent stamp is not rewritten (no extra realtime event per bid)
+  set session_replication_role = replica;
+  update basar.sessions set last_activity_at = now() - interval '10 minutes' where id = sid;
+  set session_replication_role = origin;
+  select last_activity_at into stamp from basar.sessions where id = sid;
+  update basar.auction_items set title = 'Skjerf' where session_id = sid;
+  perform pg_temp.assert_true(
+    (select last_activity_at = stamp from basar.sessions where id = sid),
+    'R0: a stamp under an hour old is left alone');
 end $$;
 
 do $$
