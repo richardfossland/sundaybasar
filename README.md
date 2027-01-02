@@ -55,6 +55,25 @@ npm run cf:deploy    # bygg + deploy til Cloudflare
    laste opp et bilde per premie; uten bøtta fungerer alt annet som før og
    opplasting feiler pent med en melding. Man kan også bare lime inn en bilde-URL.
 
+## Automatisk sletting etter 30 dager
+
+Hver basar og auksjon slettes **30 dager etter siste aktivitet**, også de som
+ble opprettet med innlogging før den ble fjernet. Deltakere, årer, trekninger, bud og oppgjør følger med.
+Siste aktivitet er det nyeste tidsstempelet på basaren eller radene i den.
+Endringer på selve basaren, premiene og auksjonsobjektene stemples i
+`sessions.last_activity_at` (fra migrasjonen er kjørt, ikke bakover). En
+auksjonsfrist teller også, så en auksjon med frist fram i tid slettes aldri.
+Premiebilder i Storage-bøtta `basar-prizes` slettes **ikke**.
+
+Krever `supabase/migrations/0013_retention_cleanup.sql`, som eieren kjører for
+hånd i SQL-editoren. Den lager `basar.cleanup_old_sessions()` og pg_cron-jobben
+`cleanup-basar-old-sessions` (daglig 04:45 UTC). Sjekk jobben med
+`select jobname, schedule from cron.job`.
+
+Kjører du `0001_basar_schema.sql` på nytt, må `0013_retention_cleanup.sql` kjøres
+på nytt etterpå: 0001 gir `anon`/`authenticated` kjørerett på alle funksjoner i
+`basar` igjen, også slettefunksjonen.
+
 ## Auksjon: stille auksjon med frist
 
 Et objekt i format **stille** får fristen sin når verten **aktiverer** det
