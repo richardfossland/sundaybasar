@@ -31,4 +31,9 @@ docker cp supabase/tests/auction_logic_test.sql "$NAME:/tmp/auction_logic_test.s
 OUT=$(docker exec "$NAME" psql -U postgres -v ON_ERROR_STOP=1 -q -f /tmp/auction_logic_test.sql 2>&1)
 echo "$OUT" | grep -E "PASS|FAIL" || true
 echo "$OUT" | grep -q "ALL AUCTION TESTS PASSED" || { echo "TESTS FAILED"; exit 1; }
+echo "→ retention assertions"
+docker cp supabase/tests/retention_test.sql "$NAME:/tmp/retention_test.sql" >/dev/null
+OUT=$(docker exec "$NAME" psql -U postgres -v ON_ERROR_STOP=1 -q -f /tmp/retention_test.sql 2>&1) || { echo "$OUT"; exit 1; }
+echo "$OUT" | grep -E "PASS|FAIL" || true
+echo "$OUT" | grep -q "ALL RETENTION TESTS PASSED" || { echo "TESTS FAILED"; exit 1; }
 echo "✓ all database checks passed"
