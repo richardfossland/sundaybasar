@@ -58,7 +58,7 @@ npm run cf:deploy    # bygg + deploy til Cloudflare
 ## Automatisk sletting etter 30 dager
 
 Hver basar og auksjon slettes **30 dager etter siste aktivitet**, også de som
-har en innlogget eier. Deltakere, årer, trekninger, bud og oppgjør følger med.
+ble opprettet med innlogging før den ble fjernet. Deltakere, årer, trekninger, bud og oppgjør følger med.
 Siste aktivitet er det nyeste tidsstempelet på basaren eller radene i den.
 Endringer på selve basaren, premiene og auksjonsobjektene stemples i
 `sessions.last_activity_at` (fra migrasjonen er kjørt, ikke bakover). En
